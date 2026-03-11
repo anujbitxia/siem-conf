@@ -1,0 +1,84 @@
+server {
+
+    listen 9543;
+    server_name 192.168.0.18;
+
+    location / {
+        proxy_pass https://192.168.0.18:8543;
+	proxy_ssl_verify off;
+	proxy_ssl_server_name on;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # IMPORTANT for text replacement
+        proxy_set_header Accept-Encoding "";
+        
+        # Hide CSP headers from upstream to prevent blocking our inline styles
+        # proxy_hide_header Content-Security-Policy;
+	# proxy_hide_header Content-Security-Policy-Report-Only;
+        
+        # Add our own CSP that allows inline styles
+	# add_header Content-Security-Policy "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-ancestors 'self';" always;
+        
+        # Apply substitutions to HTML content
+        sub_filter_types text/html;
+        
+        # Text replacements
+        sub_filter '/app/wazuh' '/app/invield';
+        sub_filter 'OpenSearch Dashboards' 'Invield SIEM Dashboards';
+        sub_filter 'Wazuh API configuration' 'Invield API configuration';
+        sub_filter 'Check Wazuh API connection' 'Check Invield API connection';
+        sub_filter 'Check Wazuh API version' 'Check Invield API version';
+        sub_filter '/app/wazuh#/health-check' '/app/invield#/health-check';
+       
+        sub_filter_once off;
+        
+                
+        # Inject CSS - Part 1: Opening style tag and first group styles
+        sub_filter '</head>' '<style>
+.euiCollapsibleNavGroup:first-of-type .euiCollapsibleNavGroup__title{visibility:hidden;position:relative}
+.euiCollapsibleNavGroup:first-of-type .euiCollapsibleNavGroup__title::after{content:"Invield";visibility:visible;position:absolute;left:0;top:0;font-weight:600}
+.euiCollapsibleNavGroup:nth-of-type(2) .euiCollapsibleNavGroup__title{visibility:hidden;position:relative}
+.euiCollapsibleNavGroup:nth-of-type(2) .euiCollapsibleNavGroup__title::after{content:"Invield SIEM Dashboards";visibility:visible;position:absolute;left:0;top:0;font-weight:600}
+.euiListGroupItem__label[title="Wazuh"]{visibility:hidden;position:relative}
+.euiListGroupItem__label[title="Wazuh"]::after{content:"Invield";visibility:visible;position:absolute;left:0;top:0;font-weight:600}
+button.euiHeaderSectionItemButton[aria-label="Help menu"]{display:none!important}
+.euiCollapsibleNavGroup:nth-of-type(3) .euiCollapsibleNavGroup__title{visibility:hidden;position:relative}
+.euiCollapsibleNavGroup:nth-of-type(3) .euiCollapsibleNavGroup__title::after{content:"Invield Plugins";visibility:visible;position:absolute;left:0;top:0;font-weight:600}
+.euiFlexGroup h2.euiTitle--medium{visibility:hidden;position:relative}.euiFlexGroup h2.euiTitle--medium::after{content:"Invield API configuration";visibility:visible;position:absolute;left:0;top:0;font-weight:400}.euiDescriptionList>dt:nth-child(1),.euiDescriptionList>dt:nth-child(4){font-size:0!important;position:relative}.euiDescriptionList>dt:nth-child(1)::before{content:"Check Invield API connection";font-size:14px;color:#000;white-space:nowrap}.euiDescriptionList>dt:nth-child(4)::before{content:"Check Invield API version";font-size:14px;color:#000;white-space:nowrap}
+.euiDescriptionList>dt:nth-child(1),.euiDescriptionList>dt:nth-child(4){font-size:0!important;position:relative}.euiDescriptionList>dt:nth-child(1)::before{content:"Check Invield API connection";font-size:14px;color:inherit;white-space:nowrap}.euiDescriptionList>dt:nth-child(4)::before{content:"Check Invield API version";font-size:14px;color:inherit;white-space:nowrap}
+.euiDescriptionList>dt{min-height:28px;line-height:28px}.euiButtonIcon{height:20px;width:20px;vertical-align:middle}
+.wz-login,.content.wz-login{background:none!important;background-color:#fff!important}
+/* Hide the ? help icon */
+i.fa.fa-question.wz-question-dev-color{display:none!important;}
+</style>
+</head>';
+
+        # Inject CSS - Part 2: Logo and hide links
+        sub_filter '<style>' '<style>
+.euiCollapsibleNavGroup img[src*="opensearch_mark_default_mode.svg"]{content:url("/plugins/wazuh/assets/custom/images/customization.logo.sidebar.png");width:28px;height:28px;object-fit:contain}
+.euiText.euiText--medium:has(a[href*="opensearch.org/docs/dashboards/reporting"]){display:none!important}
+p:has(a[href*="opensearch.org/docs/latest/opensearch/snapshots/snapshot-management"]){display:none!important}
+a.euiLink[href*="security-plugin/configuration/configuration/#authentication"]{display:none!important}
+a.euiLink[href*="security-plugin/access-control/users-roles"]{display:none!important}
+a.euiLink.external-link-inline-block[href*="security-plugin/access-control/default-action-groups"]{display:none!important}
+a.euiLink.external-link-inline-block[href*="security-plugin/"]{display:none!important}
+a.euiButton--primary[href*="security-plugin/configuration/configuration"]{display:none!important}
+a.euiLink--primary[href*="opensearch/data-streams"]{display:none!important}
+a.euiLink--primary[href*="snapshot-restore"]{display:none!important}
+a.euiLink--primary[target="_blank"]{display:none!important}
+.euiCallOut.euiCallOut--warning{display:none!important}
+.wz-login{background:url(./wazuh_wazuh_bg.svg)!important}
+';
+
+
+        # Inject CSS - Part 3: API connection titles
+        sub_filter '.wz-login{background:url(./wazuh_wazuh_bg.svg)!important}' '.wz-login{background:url(./wazuh_wazuh_bg.svg)!important}
+.euiDescriptionList dt.euiDescriptionList__title:nth-of-type(1){visibility:hidden;position:relative;}
+.euiDescriptionList dt.euiDescriptionList__title:nth-of-type(1)::after{content:"Check Invield API connection";visibility:visible;position:absolute;left:0;top:0;font-weight:600;}
+.euiDescriptionList dt.euiDescriptionList__title:nth-of-type(2){visibility:hidden;position:relative;}
+.euiDescriptionList dt.euiDescriptionList__title:nth-of-type(2)::after{content:"Check Invield API version";visibility:visible;position:absolute;left:0;top:0;font-weight:600;}';
+
+    }
+
+}
